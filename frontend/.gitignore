@@ -1,0 +1,6 @@
+.env
+.DS_Store
+dist
+dist-ssr
+*.local
+node_modules

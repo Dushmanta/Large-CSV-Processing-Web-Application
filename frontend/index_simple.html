@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Processor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .upload-area.drag-active {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .progress-container {
+            width: 100%;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            height: 0.5rem;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #3b82f6;
+            transition: width 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div class="min-h-screen py-12 px-4">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 mb-2">📊 CSV Processor</h1>
+                <p class="text-lg text-gray-600">Upload large CSV files and process them efficiently</p>
+            </div>
+
+            <!-- Main Content -->
+            <div class="bg-white rounded-lg shadow-xl p-8">
+                <div id="uploadSection">
+                    <div class="upload-area w-full max-w-md mx-auto cursor-pointer" id="uploadArea">
+                        <svg class="w-12 h-12 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <p class="text-lg font-semibold text-gray-700">Drag and drop your CSV file here</p>
+                        <p class="text-sm text-gray-500">or click to select a file</p>
+                        <input type="file" id="fileInput" accept=".csv" class="hidden">
+                    </div>
+                    <div id="uploadError" class="mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded hidden"></div>
+                </div>
+
+                <div id="statusSection" class="hidden w-full max-w-md mx-auto mt-8">
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xl font-bold text-gray-900">Processing Status</h2>
+                            <span class="text-2xl" id="statusIcon">❓</span>
+                        </div>
+
+                        <!-- Filename -->
+                        <div class="mb-4">
+                            <p class="text-sm text-gray-500">File</p>
+                            <p class="text-gray-900 font-medium truncate" id="uploadedFilename">-</p>
+                        </div>
+
+                        <!-- Status Badge -->
+                        <div class="mb-4">
+                            <span id="statusBadge" class="inline-block px-3 py-1 rounded-full text-sm font-semibold bg-gray-100 text-gray-800">
+                                Unknown
+                            </span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div id="progressSection" class="mb-4 hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-gray-700">Processing Progress</span>
+                                <span id="progressPercent" class="text-sm font-semibold text-gray-900">0%</span>
+                            </div>
+                            <div class="progress-container">
+                                <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Timing Info -->
+                        <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded">
+                            <div class="grid grid-cols-1 gap-2">
+                                <div>
+                                    <p class="text-xs text-blue-600 uppercase font-semibold">Start Time</p>
+                                    <p id="startTime" class="text-sm text-gray-900">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-blue-600 uppercase font-semibold">End Time</p>
+                                    <p id="endTime" class="text-sm text-gray-900">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-blue-600 uppercase font-semibold">Duration</p>
+                                    <p id="duration" class="text-sm font-bold text-blue-600">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div class="bg-gray-50 p-3 rounded">
+                                <p class="text-sm text-gray-500">Processed Rows</p>
+                                <p id="processedRows" class="text-lg font-bold text-gray-900">0</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded">
+                                <p class="text-sm text-gray-500">Total Rows</p>
+                                <p id="totalRows" class="text-lg font-bold text-gray-900">-</p>
+                            </div>
+                        </div>
+
+                        <!-- Error Message -->
+                        <div id="errorSection" class="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded hidden">
+                            <p class="text-sm font-semibold">Error</p>
+                            <p id="errorMessage" class="text-sm">-</p>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-3">
+                            <button id="downloadBtn" class="flex-1 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded transition hidden">
+                                📥 Download
+                            </button>
+                            <button id="clearBtn" class="flex-1 bg-gray-300 hover:bg-gray-400 disabled:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded transition">
+                                🗑️ Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Section -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="text-3xl mb-2">📤</div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">Fast Upload</h3>
+                    <p class="text-gray-600">Stream upload large CSV files without loading in memory</p>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="text-3xl mb-2">⚙️</div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">Smart Processing</h3>
+                    <p class="text-gray-600">Process data in chunks for efficient memory usage</p>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="text-3xl mb-2">📊</div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">Real-time Tracking</h3>
+                    <p class="text-gray-600">Monitor processing progress with live status updates</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api';
+        let currentFileId = null;
+        let pollInterval = null;
+        let startTime = null;
+        let endTime = null;
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        const statusSection = document.getElementById('statusSection');
+        const uploadError = document.getElementById('uploadError');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // Drag and drop
+        uploadArea.addEventListener('dragenter', () => uploadArea.classList.add('drag-active'));
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-active'));
+        uploadArea.addEventListener('dragover', (e) => e.preventDefault());
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-active');
+            if (e.dataTransfer.files[0]?.name.endsWith('.csv')) {
+                handleFile(e.dataTransfer.files[0]);
+            } else {
+                showError('Please drop a CSV file');
+            }
+        });
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+
+        async function handleFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            startTime = new Date();
+
+            try {
+                const res = await fetch(`${API_URL}/upload`, { method: 'POST', body: formData });
+                const data = await res.json();
+                currentFileId = data.file_id;
+                document.getElementById('uploadedFilename').innerText = file.name;
+                document.getElementById('startTime').innerText = formatTimeWithMs(startTime);
+                uploadSection.classList.add('hidden');
+                statusSection.classList.remove('hidden');
+                startPolling();
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        function formatTimeWithMs(date) {
+            if (!date) return '-';
+            return date.toLocaleString('en-US', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            }) + '.' + String(date.getMilliseconds()).padStart(3, '0');
+        }
+
+        function calculateDuration(start, end) {
+            if (!start || !end) return '-';
+            const diffMs = Math.max(0, end - start);
+            const seconds = Math.floor((diffMs / 1000) % 60);
+            const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
+            const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+
+            if (hours > 0) {
+                return `${hours}h ${minutes}m ${seconds}s`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${seconds}s`;
+            } else {
+                return `${seconds}s`;
+            }
+        }
+
+        function showError(msg) {
+            uploadError.innerText = msg;
+            uploadError.classList.remove('hidden');
+            setTimeout(() => uploadError.classList.add('hidden'), 5000);
+        }
+
+        function startPolling() {
+            pollInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`${API_URL}/status/${currentFileId}`);
+                    const data = await res.json();
+                    updateStatus(data);
+
+                    if (data.status === 'completed' || data.status === 'failed') {
+                        clearInterval(pollInterval);
+                    }
+                } catch (err) {
+                    console.error('Polling error:', err);
+                }
+            }, 2000);
+        }
+
+        function updateStatus(data) {
+            const statusMap = { uploaded: '📤', processing: '⚙️', completed: '✅', failed: '❌' };
+            const colorMap = {
+                uploaded: 'bg-blue-100 text-blue-800',
+                processing: 'bg-yellow-100 text-yellow-800',
+                completed: 'bg-green-100 text-green-800',
+                failed: 'bg-red-100 text-red-800'
+            };
+
+            document.getElementById('statusIcon').innerText = statusMap[data.status];
+            document.getElementById('statusBadge').innerText = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+            document.getElementById('statusBadge').className = `inline-block px-3 py-1 rounded-full text-sm font-semibold ${colorMap[data.status]}`;
+            document.getElementById('processedRows').innerText = data.processed_rows.toLocaleString();
+            document.getElementById('totalRows').innerText = data.total_rows ? data.total_rows.toLocaleString() : '-';
+
+            // Update duration indicator
+            if (data.status === 'completed' || data.status === 'failed') {
+                endTime = new Date();
+                document.getElementById('endTime').innerText = formatTimeWithMs(endTime);
+                document.getElementById('duration').innerText = calculateDuration(startTime, endTime);
+            } else {
+                document.getElementById('duration').innerText = calculateDuration(startTime, new Date());
+            }
+
+            if (data.status === 'processing' || data.status === 'uploaded') {
+                document.getElementById('progressSection').classList.remove('hidden');
+                document.getElementById('progressPercent').innerText = data.progress + '%';
+                document.getElementById('progressBar').style.width = data.progress + '%';
+            }
+
+            if (data.error_message) {
+                document.getElementById('errorSection').classList.remove('hidden');
+                document.getElementById('errorMessage').innerText = data.error_message;
+            }
+
+            if (data.status === 'completed' && data.download_url) {
+                downloadBtn.classList.remove('hidden');
+                downloadBtn.onclick = () => downloadFile();
+            }
+        }
+
+        async function downloadFile() {
+            try {
+                const res = await fetch(`${API_URL}/download/${currentFileId}`);
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `processed_file.csv`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } catch (err) {
+                alert('Failed to download file');
+            }
+        }
+
+        clearBtn.addEventListener('click', async () => {
+            if (pollInterval) clearInterval(pollInterval);
+            if (currentFileId) {
+                try {
+                    await fetch(`${API_URL}/cleanup/${currentFileId}`, { method: 'DELETE' });
+                } catch (err) {
+                    console.error('Cleanup error:', err);
+                }
+            }
+            currentFileId = null;
+            startTime = null;
+            endTime = null;
+            uploadSection.classList.remove('hidden');
+            statusSection.classList.add('hidden');
+            downloadBtn.classList.add('hidden');
+            document.getElementById('errorSection').classList.add('hidden');
+            document.getElementById('progressSection').classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
